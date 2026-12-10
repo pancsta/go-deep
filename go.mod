@@ -1,4 +1,5 @@
 module github.com/pancsta/go-deep
+// fork of https://github.com/patrikeh/go-deep
 
 go 1.26
 
