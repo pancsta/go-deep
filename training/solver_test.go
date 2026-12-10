@@ -1,6 +1,7 @@
 package training
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -62,9 +63,15 @@ func Test_Solvers(t *testing.T) {
 			// the second pass checks that Init forgets everything from the first
 			for range 2 {
 				test.solver.Init(weights)
+				w, g := make([]float64, weights), make([]float64, weights)
 				for step, gradient := range test.gradients {
+					for i := range g {
+						g[i] = gradient
+					}
+					prev := slices.Clone(w)
+					test.solver.Update(w, g, epoch)
 					for idx := range weights {
-						assert.InDelta(t, test.updates[step], test.solver.Update(0, gradient, epoch, idx), 1e-6, "step %d, weight %d", step, idx)
+						assert.InDelta(t, test.updates[step], w[idx]-prev[idx], 1e-6, "step %d, weight %d", step, idx)
 					}
 				}
 			}

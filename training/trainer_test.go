@@ -73,11 +73,11 @@ func Test_Training(t *testing.T) {
 	random := rand.New(rand.NewSource(0))
 
 	data := Examples{
-		Example{[]float64{0}, []float64{0}},
-		Example{[]float64{0}, []float64{0}},
-		Example{[]float64{0}, []float64{0}},
-		Example{[]float64{5}, []float64{1}},
-		Example{[]float64{5}, []float64{1}},
+		Example{Input: []float64{0}, Response: []float64{0}},
+		Example{Input: []float64{0}, Response: []float64{0}},
+		Example{Input: []float64{0}, Response: []float64{0}},
+		Example{Input: []float64{5}, Response: []float64{1}},
+		Example{Input: []float64{5}, Response: []float64{1}},
 	}
 
 	n := newNeural(t, &deep.Config{
@@ -98,16 +98,16 @@ func Test_Training(t *testing.T) {
 }
 
 var data = []Example{
-	{[]float64{2.7810836, 2.550537003}, []float64{0}},
-	{[]float64{1.465489372, 2.362125076}, []float64{0}},
-	{[]float64{3.396561688, 4.400293529}, []float64{0}},
-	{[]float64{1.38807019, 1.850220317}, []float64{0}},
-	{[]float64{3.06407232, 3.005305973}, []float64{0}},
-	{[]float64{7.627531214, 2.759262235}, []float64{1}},
-	{[]float64{5.332441248, 2.088626775}, []float64{1}},
-	{[]float64{6.922596716, 1.77106367}, []float64{1}},
-	{[]float64{8.675418651, -0.242068655}, []float64{1}},
-	{[]float64{7.673756466, 3.508563011}, []float64{1}},
+	{Input: []float64{2.7810836, 2.550537003}, Response: []float64{0}},
+	{Input: []float64{1.465489372, 2.362125076}, Response: []float64{0}},
+	{Input: []float64{3.396561688, 4.400293529}, Response: []float64{0}},
+	{Input: []float64{1.38807019, 1.850220317}, Response: []float64{0}},
+	{Input: []float64{3.06407232, 3.005305973}, Response: []float64{0}},
+	{Input: []float64{7.627531214, 2.759262235}, Response: []float64{1}},
+	{Input: []float64{5.332441248, 2.088626775}, Response: []float64{1}},
+	{Input: []float64{6.922596716, 1.77106367}, Response: []float64{1}},
+	{Input: []float64{8.675418651, -0.242068655}, Response: []float64{1}},
+	{Input: []float64{7.673756466, 3.508563011}, Response: []float64{1}},
 }
 
 func Test_Prediction(t *testing.T) {
@@ -152,16 +152,16 @@ func Test_CrossVal(t *testing.T) {
 func Test_MultiClass(t *testing.T) {
 	random := rand.New(rand.NewSource(0))
 	var data = []Example{
-		{[]float64{2.7810836, 2.550537003}, []float64{1, 0}},
-		{[]float64{1.465489372, 2.362125076}, []float64{1, 0}},
-		{[]float64{3.396561688, 4.400293529}, []float64{1, 0}},
-		{[]float64{1.38807019, 1.850220317}, []float64{1, 0}},
-		{[]float64{3.06407232, 3.005305973}, []float64{1, 0}},
-		{[]float64{7.627531214, 2.759262235}, []float64{0, 1}},
-		{[]float64{5.332441248, 2.088626775}, []float64{0, 1}},
-		{[]float64{6.922596716, 1.77106367}, []float64{0, 1}},
-		{[]float64{8.675418651, -0.242068655}, []float64{0, 1}},
-		{[]float64{7.673756466, 3.508563011}, []float64{0, 1}},
+		{Input: []float64{2.7810836, 2.550537003}, Response: []float64{1, 0}},
+		{Input: []float64{1.465489372, 2.362125076}, Response: []float64{1, 0}},
+		{Input: []float64{3.396561688, 4.400293529}, Response: []float64{1, 0}},
+		{Input: []float64{1.38807019, 1.850220317}, Response: []float64{1, 0}},
+		{Input: []float64{3.06407232, 3.005305973}, Response: []float64{1, 0}},
+		{Input: []float64{7.627531214, 2.759262235}, Response: []float64{0, 1}},
+		{Input: []float64{5.332441248, 2.088626775}, Response: []float64{0, 1}},
+		{Input: []float64{6.922596716, 1.77106367}, Response: []float64{0, 1}},
+		{Input: []float64{8.675418651, -0.242068655}, Response: []float64{0, 1}},
+		{Input: []float64{7.673756466, 3.508563011}, Response: []float64{0, 1}},
 	}
 
 	n := newNeural(t, &deep.Config{
@@ -201,10 +201,10 @@ func Test_or(t *testing.T) {
 		Bias:       true,
 	})
 	permutations := Examples{
-		{[]float64{0, 0}, []float64{0}},
-		{[]float64{1, 0}, []float64{1}},
-		{[]float64{0, 1}, []float64{1}},
-		{[]float64{1, 1}, []float64{1}},
+		{Input: []float64{0, 0}, Response: []float64{0}},
+		{Input: []float64{1, 0}, Response: []float64{1}},
+		{Input: []float64{0, 1}, Response: []float64{1}},
+		{Input: []float64{1, 1}, Response: []float64{1}},
 	}
 
 	trainer := NewTrainer(NewSGD(0.5, 0, 0, false), 10, random)
@@ -227,10 +227,10 @@ func Test_xor(t *testing.T) {
 		Bias:       true,
 	})
 	permutations := Examples{
-		{[]float64{0, 0}, []float64{0}},
-		{[]float64{1, 0}, []float64{1}},
-		{[]float64{0, 1}, []float64{1}},
-		{[]float64{1, 1}, []float64{0}},
+		{Input: []float64{0, 0}, Response: []float64{0}},
+		{Input: []float64{1, 0}, Response: []float64{1}},
+		{Input: []float64{0, 1}, Response: []float64{1}},
+		{Input: []float64{1, 1}, Response: []float64{0}},
 	}
 
 	trainer := NewTrainer(NewSGD(1.0, 0.1, 1e-6, false), 50, random)

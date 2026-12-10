@@ -16,11 +16,11 @@ type Trainer interface {
 
 // OnlineTrainer is a basic, online network trainer
 type OnlineTrainer struct {
-	*internal
 	solver    Solver
 	printer   *StatsPrinter
 	verbosity int
 	random    *rand.Rand
+	scratch   *deep.Scratch
 }
 
 // NewTrainer creates a new trainer, which shuffles the examples with random
@@ -33,26 +33,12 @@ func NewTrainer(solver Solver, verbosity int, random *rand.Rand) *OnlineTrainer 
 	}
 }
 
-type internal struct {
-	deltas [][]float64
-}
-
-func newTraining(layers []*deep.Layer) *internal {
-	deltas := make([][]float64, len(layers))
-	for i, l := range layers {
-		deltas[i] = make([]float64, len(l.Neurons))
-	}
-	return &internal{
-		deltas: deltas,
-	}
-}
-
 // Train trains n
 func (t *OnlineTrainer) Train(n *deep.Neural, examples, validation Examples, iterations int) error {
 	if err := checkTraining(n, examples, validation, iterations, t.solver, t.random); err != nil {
 		return fmt.Errorf("training: %w", err)
 	}
-	t.internal = newTraining(n.Layers)
+	t.scratch = n.NewScratch()
 	t.solver.Init(n.NumWeights())
 	report := t.verbosity > 0 && len(validation) > 0
 	if report {
@@ -66,8 +52,8 @@ func (t *OnlineTrainer) Train(n *deep.Neural, examples, validation Examples, ite
 	ts := time.Now()
 	for i := 1; i <= iterations; i++ {
 		train.Shuffle(t.random)
-		for _, e := range train {
-			if err := t.learn(n, e, i); err != nil {
+		for j := range train {
+			if err := t.learn(n, &train[j], i); err != nil {
 				return fmt.Errorf("training: %w", err)
 			}
 		}
@@ -80,42 +66,14 @@ func (t *OnlineTrainer) Train(n *deep.Neural, examples, validation Examples, ite
 	return nil
 }
 
-func (t *OnlineTrainer) learn(n *deep.Neural, e Example, it int) error {
-	if err := n.Forward(e.Input); err != nil {
+func (t *OnlineTrainer) learn(n *deep.Neural, e *Example, it int) error {
+	if err := n.TrainStep(t.scratch, e.sparse(), e.Response); err != nil {
 		return err
 	}
-	t.calculateDeltas(n, e.Response)
-	t.update(n, it)
+	n.MergeGrads(t.scratch)
+	n.Reset(t.scratch)
+	t.solver.Update(n.P, n.G, it)
+	n.ClearGrads()
+
 	return nil
-}
-
-func (t *OnlineTrainer) calculateDeltas(n *deep.Neural, ideal []float64) {
-	last := len(n.Layers) - 1
-	outputDeltas(n.Layers[last], n.Config.Loss, ideal, t.deltas[last])
-
-	for i := len(n.Layers) - 2; i >= 0; i-- {
-		for j, neuron := range n.Layers[i].Neurons {
-			var sum float64
-			for k, s := range neuron.Out {
-				sum += s.Weight * t.deltas[i+1][k]
-			}
-			t.deltas[i][j] = neuron.DActivate(neuron.Value) * sum
-		}
-	}
-}
-
-func (t *OnlineTrainer) update(n *deep.Neural, it int) {
-	var idx int
-	for i, l := range n.Layers {
-		for j := range l.Neurons {
-			for k := range l.Neurons[j].In {
-				update := t.solver.Update(l.Neurons[j].In[k].Weight,
-					t.deltas[i][j]*l.Neurons[j].In[k].In,
-					it,
-					idx)
-				l.Neurons[j].In[k].Weight += update
-				idx++
-			}
-		}
-	}
 }

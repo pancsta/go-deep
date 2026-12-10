@@ -118,3 +118,28 @@ func (a Linear) F(x float64) float64 { return x }
 
 // Df is constant
 func (a Linear) Df(x float64) float64 { return 1 }
+
+// activateAll applies a to every element of net, writing into act. The
+// per-function loops keep the hot ones from going through the interface.
+func activateAll(a ActivationType, net, act []float64) {
+	switch a {
+	case ActivationLinear:
+		copy(act, net)
+	case ActivationReLU:
+		for i, x := range net {
+			act[i] = math.Max(x, 0)
+		}
+	case ActivationSigmoid:
+		for i, x := range net {
+			act[i] = Logistic(x, 1)
+		}
+	case ActivationTanh:
+		for i, x := range net {
+			act[i] = math.Tanh(x)
+		}
+	default:
+		for i, x := range net {
+			act[i] = GetActivation(a).F(x)
+		}
+	}
+}

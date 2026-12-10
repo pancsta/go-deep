@@ -1,11 +1,26 @@
 package training
 
-import "math/rand"
+import (
+	"math/rand"
+
+	deep "github.com/patrikeh/go-deep"
+)
 
 // Example is an input-target pair
 type Example struct {
-	Input    []float64
+	Input []float64
+	// Sparse, when set, is used instead of Input
+	Sparse   *deep.Sparse
 	Response []float64
+}
+
+// sparse returns the sparse input of e, converting Input on first use
+func (e *Example) sparse() *deep.Sparse {
+	if e.Sparse == nil {
+		e.Sparse = deep.NewSparse(e.Input)
+	}
+
+	return e.Sparse
 }
 
 // Examples is a set of input-output pairs

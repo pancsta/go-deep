@@ -2,6 +2,7 @@ package deep
 
 import (
 	"math/rand"
+	"slices"
 	"sync"
 	"testing"
 
@@ -32,7 +33,7 @@ func Test_Init(t *testing.T) {
 
 	assert.Len(t, n.Layers, len(n.Config.Layout))
 	for i, l := range n.Layers {
-		assert.Len(t, l.Neurons, n.Config.Layout[i])
+		assert.Equal(t, n.Config.Layout[i], l.Out)
 	}
 }
 
@@ -45,7 +46,8 @@ func Test_Forward(t *testing.T) {
 		Weight:     NewNormal(newRand(), 1.0, 0),
 		Bias:       true,
 	})
-	weights := [][][]float64{
+	// the values below are per neuron, in the shape ApplyWeights expects
+	rows := [][][]float64{
 		{
 			{0.1, 0.4, 0.3},
 			{0.3, 0.7, 0.7},
@@ -62,20 +64,16 @@ func Test_Forward(t *testing.T) {
 			{0.5, 0.2, 0.9},
 		},
 	}
-	for _, n := range n.Layers[1].Neurons {
-		n.A = ActivationSigmoid
-	}
-	for i, l := range n.Layers {
-		for j, n := range l.Neurons {
-			for k := 0; k < 3; k++ {
-				n.In[k].Weight = weights[i][j][k]
-			}
+	weights := make([][][]float64, len(rows))
+	for i, layer := range rows {
+		weights[i] = make([][]float64, len(layer))
+		for j, row := range layer {
+			weights[i][j] = append(slices.Clone(row), 1) // bias
 		}
 	}
-	for _, biases := range n.Biases {
-		for _, bias := range biases {
-			bias.Weight = 1
-		}
+	require.NoError(t, n.ApplyWeights(weights))
+	for j := range n.Layers[1].Acts {
+		n.Layers[1].Acts[j] = ActivationSigmoid
 	}
 
 	err := n.Forward([]float64{0.1, 0.2, 0.7})
@@ -87,8 +85,8 @@ func Test_Forward(t *testing.T) {
 		{0.31106226665743886, 0.27860738455524936, 0.4103303487873119},
 	}
 	for i := range n.Layers {
-		for j, n := range n.Layers[i].Neurons {
-			assert.InEpsilon(t, expected[i][j], n.Value, 1e-12)
+		for j := range expected[i] {
+			assert.InEpsilon(t, expected[i][j], n.sc.Act[i][j], 1e-12)
 		}
 	}
 
@@ -140,10 +138,57 @@ func Test_PredictConcurrently(t *testing.T) {
 
 func Test_NumWeights(t *testing.T) {
 	n := newTestNeural(t, &Config{Inputs: 2, Layout: []int{5, 5, 3}, Weight: NewNormal(newRand(), 1, 0)})
-	assert.Equal(t, 5*2+5*5+3*5, n.NumWeights())
+	// every neuron also carries a bias parameter, which is zero without Bias
+	assert.Equal(t, 5*2+5*5+3*5+5+5+3, n.NumWeights())
 }
 
 func Test_RegressionHasOutputBias(t *testing.T) {
 	n := newTestNeural(t, &Config{Inputs: 1, Layout: []int{1}, Mode: ModeRegression, Bias: true, Weight: NewNormal(newRand(), 1, 0)})
-	assert.Len(t, n.Layers[0].Neurons[0].In, 2)
+	assert.Len(t, n.Weights()[0][0], 2)
+}
+
+// Without Bias the network has no bias parameters, so they can't be trained
+// and don't show up in a dump.
+func Test_NoBias(t *testing.T) {
+	n := newTestNeural(t, &Config{Inputs: 2, Layout: []int{3, 1}, Weight: NewUniform(newRand(), 0.5, 0)})
+
+	assert.Len(t, n.Weights()[0][0], 2)
+	assert.Len(t, n.Weights()[1][0], 3)
+	sc := n.NewScratch()
+	require.NoError(t, n.TrainStep(sc, NewSparse([]float64{1, 1}), []float64{1}))
+	n.MergeGrads(sc)
+	for _, l := range n.Layers {
+		for _, b := range l.B {
+			assert.Zero(t, b)
+		}
+		for _, g := range n.G[l.bOff : l.bOff+l.Out] {
+			assert.Zero(t, g)
+		}
+	}
+}
+
+// A sparse input must reach the same prediction as its dense form.
+func Test_SparseMatchesDense(t *testing.T) {
+	n := newTestNeural(t, &Config{
+		Inputs: 6, Layout: []int{5, 4, 3}, Activation: ActivationTanh,
+		Mode: ModeMultiClass, Weight: NewUniform(newRand(), 0.5, 0), Bias: true,
+	})
+	dense := []float64{0, 0.5, 0, -1.5, 0, 2}
+
+	want, err := n.Predict(dense)
+	require.NoError(t, err)
+	got, err := n.PredictSparse(NewSparse(dense))
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+
+	// the zero input has no sparse features at all
+	zero := make([]float64, 6)
+	want, err = n.Predict(zero)
+	require.NoError(t, err)
+	got, err = n.PredictSparse(&Sparse{})
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+
+	_, err = n.PredictSparse(&Sparse{Idx: []int32{6}, Val: []float64{1}})
+	assert.ErrorIs(t, err, ErrDimension)
 }

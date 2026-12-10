@@ -24,7 +24,7 @@ func checkTraining(n *deep.Neural, examples, validation Examples, iterations int
 		return fmt.Errorf("%d iterations: %w", iterations, ErrInvalidTraining)
 	}
 
-	inputs, outputs := n.Config.Inputs, len(n.Layers[len(n.Layers)-1].Neurons)
+	inputs, outputs := n.Config.Inputs, n.Layers[len(n.Layers)-1].Out
 	sets := []struct {
 		name     string
 		examples Examples
@@ -34,7 +34,14 @@ func checkTraining(n *deep.Neural, examples, validation Examples, iterations int
 	}
 	for _, set := range sets {
 		for i, e := range set.examples {
-			if len(e.Input) != inputs {
+			if e.Sparse != nil {
+				for _, idx := range e.Sparse.Idx {
+					if int(idx) >= inputs {
+						return fmt.Errorf("%s %d has input %d, want at most %d: %w",
+							set.name, i, idx, inputs-1, deep.ErrDimension)
+					}
+				}
+			} else if len(e.Input) != inputs {
 				return fmt.Errorf("%s %d has %d inputs, want %d: %w", set.name, i, len(e.Input), inputs, deep.ErrDimension)
 			}
 			if len(e.Response) != outputs {

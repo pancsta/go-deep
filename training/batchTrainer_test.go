@@ -21,10 +21,10 @@ func Benchmark_xor(b *testing.B) {
 		Bias:       true,
 	})
 	exs := Examples{
-		{[]float64{0, 0}, []float64{0}},
-		{[]float64{1, 0}, []float64{1}},
-		{[]float64{0, 1}, []float64{1}},
-		{[]float64{1, 1}, []float64{0}},
+		{Input: []float64{0, 0}, Response: []float64{0}},
+		{Input: []float64{1, 0}, Response: []float64{1}},
+		{Input: []float64{0, 1}, Response: []float64{1}},
+		{Input: []float64{1, 1}, Response: []float64{0}},
 	}
 	const minExamples = 4000
 	var dupExs Examples
@@ -54,7 +54,7 @@ func testRand() *rand.Rand {
 }
 
 func Test_BatchGradientIsAveraged(t *testing.T) {
-	example := Example{[]float64{0.5}, []float64{1}}
+	example := Example{Input: []float64{0.5}, Response: []float64{1}}
 	for _, size := range []int{1, 2, 32, 128} {
 		online, batched := batchTestNet(t), batchTestNet(t)
 		require.NoError(t, NewTrainer(NewSGD(0.1, 0, 0, false), 0, testRand()).Train(online, Examples{example}, nil, 1))
@@ -78,7 +78,7 @@ func Test_BatchTrainerStopsItsWorkers(t *testing.T) {
 	const trainings, workers = 20, 8
 	before := runtime.NumGoroutine()
 	for range trainings {
-		require.NoError(t, NewBatchTrainer(NewSGD(0.1, 0, 0, false), 0, 1, workers, testRand()).Train(batchTestNet(t), Examples{{[]float64{0}, []float64{0}}}, nil, 1))
+		require.NoError(t, NewBatchTrainer(NewSGD(0.1, 0, 0, false), 0, 1, workers, testRand()).Train(batchTestNet(t), Examples{{Input: []float64{0}, Response: []float64{0}}}, nil, 1))
 	}
 	// workers may still be returning: yield to them rather than sleep
 	for i := 0; i < 100_000 && runtime.NumGoroutine() > before; i++ {
@@ -90,7 +90,7 @@ func Test_BatchTrainerStopsItsWorkers(t *testing.T) {
 func Test_TrainLeavesExamplesInOrder(t *testing.T) {
 	var examples Examples
 	for i := range 16 {
-		examples = append(examples, Example{[]float64{float64(i)}, []float64{0}})
+		examples = append(examples, Example{Input: []float64{float64(i)}, Response: []float64{0}})
 	}
 	original := append(Examples(nil), examples...)
 	require.NoError(t, NewTrainer(NewSGD(0.1, 0, 0, false), 0, testRand()).Train(batchTestNet(t), examples, nil, 3))
@@ -99,7 +99,7 @@ func Test_TrainLeavesExamplesInOrder(t *testing.T) {
 
 func Test_TrainRejectsInvalidArguments(t *testing.T) {
 	sgd := func() Solver { return NewSGD(0.1, 0, 0, false) }
-	good := Examples{{[]float64{1}, []float64{1}}}
+	good := Examples{{Input: []float64{1}, Response: []float64{1}}}
 	online := func(s Solver, r *rand.Rand) Trainer { return NewTrainer(s, 1, r) }
 	batch := func(s Solver, r *rand.Rand) Trainer { return NewBatchTrainer(s, 1, 1, 2, r) }
 
@@ -112,14 +112,14 @@ func Test_TrainRejectsInvalidArguments(t *testing.T) {
 		iterations int
 		want       error
 	}{
-		"online, short input":        {online, sgd(), testRand(), Examples{{[]float64{}, []float64{1}}}, nil, 1, deep.ErrDimension},
-		"online, long response":      {online, sgd(), testRand(), Examples{{[]float64{1}, []float64{1, 2}}}, nil, 1, deep.ErrDimension},
-		"online, invalid validation": {online, sgd(), testRand(), good, Examples{{[]float64{1, 2}, []float64{1}}}, 1, deep.ErrDimension},
+		"online, short input":        {online, sgd(), testRand(), Examples{{Input: []float64{}, Response: []float64{1}}}, nil, 1, deep.ErrDimension},
+		"online, long response":      {online, sgd(), testRand(), Examples{{Input: []float64{1}, Response: []float64{1, 2}}}, nil, 1, deep.ErrDimension},
+		"online, invalid validation": {online, sgd(), testRand(), good, Examples{{Input: []float64{1, 2}, Response: []float64{1}}}, 1, deep.ErrDimension},
 		"online, no solver":          {online, nil, testRand(), good, nil, 1, ErrInvalidTraining},
 		"online, no random source":   {online, sgd(), nil, good, nil, 1, ErrInvalidTraining},
 		"online, negative epochs":    {online, sgd(), testRand(), good, nil, -1, ErrInvalidTraining},
-		"batch, short input":         {batch, sgd(), testRand(), Examples{{[]float64{}, []float64{1}}}, nil, 1, deep.ErrDimension},
-		"batch, invalid validation":  {batch, sgd(), testRand(), good, Examples{{[]float64{1}, []float64{}}}, 1, deep.ErrDimension},
+		"batch, short input":         {batch, sgd(), testRand(), Examples{{Input: []float64{}, Response: []float64{1}}}, nil, 1, deep.ErrDimension},
+		"batch, invalid validation":  {batch, sgd(), testRand(), good, Examples{{Input: []float64{1}, Response: []float64{}}}, 1, deep.ErrDimension},
 		"batch, no random source":    {batch, sgd(), nil, good, nil, 1, ErrInvalidTraining},
 		"batch, negative batch size": {func(s Solver, r *rand.Rand) Trainer { return NewBatchTrainer(s, 1, -1, 2, r) }, sgd(), testRand(), good, nil, 1, ErrInvalidTraining},
 		"batch, negative workers":    {func(s Solver, r *rand.Rand) Trainer { return NewBatchTrainer(s, 1, 1, -1, r) }, sgd(), testRand(), good, nil, 1, ErrInvalidTraining},

@@ -4,8 +4,11 @@ import "math"
 
 // Solver implements an update rule for training a NN
 type Solver interface {
+	// Init sizes the solver for a network with size weights
 	Init(size int)
-	Update(value, gradient float64, iteration, idx int) float64
+	// Update applies the gradients g to the weights w, in place. Gradients of
+	// zero still move the weights of solvers that carry momentum.
+	Update(w, g []float64, iteration int)
 }
 
 // SGD is stochastic gradient descent with nesterov/momentum
@@ -32,18 +35,10 @@ func (o *SGD) Init(size int) {
 	o.moments = make([]float64, size)
 }
 
-// Update returns the update for a given weight
-func (o *SGD) Update(value, gradient float64, iteration, idx int) float64 {
+// Update applies the momentum rule to every weight
+func (o *SGD) Update(w, g []float64, iteration int) {
 	lr := o.lr / (1 + o.decay*float64(iteration))
-
-	o.moments[idx] = o.momentum*o.moments[idx] - lr*gradient
-
-	if o.nesterov {
-		// look one step ahead, but don't store the look-ahead as momentum
-		return o.momentum*o.moments[idx] - lr*gradient
-	}
-
-	return o.moments[idx]
+	sgdUpdate(w, g, o.moments, lr, o.momentum, o.nesterov)
 }
 
 // Adam is an Adam solver
@@ -73,16 +68,23 @@ func (o *Adam) Init(size int) {
 	o.steps = make([]int, size)
 }
 
-// Update returns the update for a given weight
-func (o *Adam) Update(value, gradient float64, iteration, idx int) float64 {
-	o.steps[idx]++
-	t := o.steps[idx]
-	lrt := o.lr * (math.Sqrt(1.0 - math.Pow(o.beta2, float64(t)))) /
-		(1.0 - math.Pow(o.beta, float64(t)))
-	o.m[idx] = o.beta*o.m[idx] + (1.0-o.beta)*gradient
-	o.v[idx] = o.beta2*o.v[idx] + (1.0-o.beta2)*gradient*gradient
-
-	return -lrt * (o.m[idx] / (math.Sqrt(o.v[idx]) + o.epsilon))
+// Update applies the Adam rule to every weight. The bias correction is
+// computed once per distinct step count rather than once per weight.
+func (o *Adam) Update(w, g []float64, iteration int) {
+	m, v, steps := o.m, o.v, o.steps
+	var lrt float64
+	curT := -1
+	for i, gi := range g {
+		steps[i]++
+		if t := steps[i]; t != curT {
+			curT = t
+			lrt = o.lr * (math.Sqrt(1.0 - math.Pow(o.beta2, float64(t)))) /
+				(1.0 - math.Pow(o.beta, float64(t)))
+		}
+		m[i] = o.beta*m[i] + (1.0-o.beta)*gi
+		v[i] = o.beta2*v[i] + (1.0-o.beta2)*gi*gi
+		w[i] += -lrt * (m[i] / (math.Sqrt(v[i]) + o.epsilon))
+	}
 }
 
 func fparam(val, fallback float64) float64 {

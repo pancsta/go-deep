@@ -112,16 +112,23 @@ func Sum(xx []float64) (sum float64) {
 // Softmax is the softmax function
 func Softmax(xx []float64) []float64 {
 	out := make([]float64, len(xx))
+	copy(out, xx)
+	softmaxInPlace(out)
+
+	return out
+}
+
+// softmaxInPlace turns the values xx into a probability distribution
+func softmaxInPlace(xx []float64) {
 	var sum float64
 	max := Max(xx)
 	for i, x := range xx {
-		out[i] = math.Exp(x - max)
-		sum += out[i]
+		xx[i] = math.Exp(x - max)
+		sum += xx[i]
 	}
-	for i := range out {
-		out[i] /= sum
+	for i := range xx {
+		xx[i] /= sum
 	}
-	return out
 }
 
 // Round to nearest integer, with halves away from zero

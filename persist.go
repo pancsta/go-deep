@@ -18,12 +18,18 @@ func (n *Neural) ApplyWeights(weights [][][]float64) error {
 		return fmt.Errorf("applying weights: %w", err)
 	}
 	for i, l := range n.Layers {
-		for j, neuron := range l.Neurons {
-			for k, s := range neuron.In {
-				s.Weight = weights[i][j][k]
+		for j := 0; j < l.Out; j++ {
+			row := weights[i][j]
+			for k := 0; k < l.In; k++ {
+				l.W[k*l.Out+j] = row[k]
+			}
+			// dumps written before the output layer had biases omit the last value
+			if len(row) > l.In {
+				l.B[j] = row[l.In]
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -32,30 +38,38 @@ func (n *Neural) checkShape(weights [][][]float64) error {
 		return fmt.Errorf("got %d layers, want %d: %w", len(weights), len(n.Layers), ErrDimension)
 	}
 	for i, l := range n.Layers {
-		if len(weights[i]) != len(l.Neurons) {
-			return fmt.Errorf("layer %d: got %d neurons, want %d: %w", i, len(weights[i]), len(l.Neurons), ErrDimension)
+		if len(weights[i]) != l.Out {
+			return fmt.Errorf("layer %d: got %d neurons, want %d: %w", i, len(weights[i]), l.Out, ErrDimension)
 		}
-		for j, neuron := range l.Neurons {
-			if len(weights[i][j]) != len(neuron.In) {
-				return fmt.Errorf("layer %d, neuron %d: got %d weights, want %d: %w", i, j, len(weights[i][j]), len(neuron.In), ErrDimension)
+		for j := range l.Out {
+			if got := len(weights[i][j]); got < l.In || got > l.In+1 {
+				return fmt.Errorf("layer %d, neuron %d: got %d weights, want %d or %d: %w",
+					i, j, got, l.In, l.In+1, ErrDimension)
 			}
 		}
 	}
+
 	return nil
 }
 
-// Weights returns all weights in sequence
+// Weights returns all weights in sequence, followed by the bias of each neuron
+// when the network has biases
 func (n *Neural) Weights() [][][]float64 {
 	weights := make([][][]float64, len(n.Layers))
 	for i, l := range n.Layers {
-		weights[i] = make([][]float64, len(l.Neurons))
-		for j, n := range l.Neurons {
-			weights[i][j] = make([]float64, len(n.In))
-			for k, in := range n.In {
-				weights[i][j][k] = in.Weight
+		weights[i] = make([][]float64, l.Out)
+		for j := range weights[i] {
+			row := make([]float64, l.In, l.In+1)
+			for k := range row {
+				row[k] = l.W[k*l.Out+j]
 			}
+			if n.Config.Bias {
+				row = append(row, l.B[j])
+			}
+			weights[i][j] = row
 		}
 	}
+
 	return weights
 }
 
@@ -63,6 +77,7 @@ func (n *Neural) Weights() [][][]float64 {
 func (n *Neural) Dump() *Dump {
 	config := *n.Config
 	config.Layout = slices.Clone(n.Config.Layout)
+
 	return &Dump{
 		Config:  &config,
 		Weights: n.Weights(),
@@ -87,9 +102,10 @@ func FromDump(dump *Dump) (*Neural, error) {
 	if err != nil {
 		return nil, fmt.Errorf("restoring: %w", err)
 	}
-	if err := n.ApplyWeights(withOutputBiases(n, dump.Weights)); err != nil {
+	if err := n.ApplyWeights(dump.Weights); err != nil {
 		return nil, fmt.Errorf("restoring: %w", err)
 	}
+
 	return n, nil
 }
 
@@ -127,19 +143,8 @@ func checkDumpSize(c *Config, weights [][][]float64) error {
 		}
 		fanIn = size
 	}
-	return nil
-}
 
-// withOutputBiases adds zero biases where earlier versions left them out, in regression's output layer
-func withOutputBiases(n *Neural, weights [][][]float64) [][][]float64 {
-	last := len(n.Layers) - 1
-	output := slices.Clone(weights[last])
-	for j, neuron := range n.Layers[last].Neurons {
-		if len(output[j]) == len(neuron.In)-1 {
-			output[j] = append(slices.Clone(output[j]), 0)
-		}
-	}
-	return append(slices.Clone(weights[:last]), output)
+	return nil
 }
 
 // Marshal marshals to JSON from network
