@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	deep "github.com/patrikeh/go-deep"
+	deep "github.com/pancsta/go-deep"
 )
 
 // Trainer is a neural network trainer

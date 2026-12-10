@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/patrikeh/go-deep/training"
+	"github.com/pancsta/go-deep/training"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

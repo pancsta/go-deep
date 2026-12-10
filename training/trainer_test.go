@@ -5,7 +5,7 @@ import (
 	"math/rand"
 	"testing"
 
-	deep "github.com/patrikeh/go-deep"
+	deep "github.com/pancsta/go-deep"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

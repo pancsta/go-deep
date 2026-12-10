@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	deep "github.com/patrikeh/go-deep"
+	deep "github.com/pancsta/go-deep"
 )
 
 // BatchTrainer implements parallelized batch training

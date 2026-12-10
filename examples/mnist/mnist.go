@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	deep "github.com/patrikeh/go-deep"
-	"github.com/patrikeh/go-deep/examples/internal/dataset"
-	"github.com/patrikeh/go-deep/training"
+	deep "github.com/pancsta/go-deep"
+	"github.com/pancsta/go-deep/examples/internal/dataset"
+	"github.com/pancsta/go-deep/training"
 )
 
 const (

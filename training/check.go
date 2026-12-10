@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 
-	deep "github.com/patrikeh/go-deep"
+	deep "github.com/pancsta/go-deep"
 )
 
 // ErrInvalidTraining means training can't start with the given arguments

@@ -1,4 +1,4 @@
-module github.com/patrikeh/go-deep
+module github.com/pancsta/go-deep
 
 go 1.26
 

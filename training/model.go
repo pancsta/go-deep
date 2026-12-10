@@ -3,7 +3,7 @@ package training
 import (
 	"math/rand"
 
-	deep "github.com/patrikeh/go-deep"
+	deep "github.com/pancsta/go-deep"
 )
 
 // Example is an input-target pair

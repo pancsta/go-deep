@@ -1,8 +1,8 @@
 # go-deep
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/patrikeh/go-deep.svg)](https://pkg.go.dev/github.com/patrikeh/go-deep)
-[![Go Report Card](https://goreportcard.com/badge/github.com/patrikeh/go-deep)](https://goreportcard.com/report/github.com/patrikeh/go-deep)
-[![CI](https://github.com/patrikeh/go-deep/actions/workflows/ci.yml/badge.svg)](https://github.com/patrikeh/go-deep/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/pancsta/go-deep.svg)](https://pkg.go.dev/github.com/pancsta/go-deep)
+[![Go Report Card](https://goreportcard.com/badge/github.com/pancsta/go-deep)](https://goreportcard.com/report/github.com/pancsta/go-deep)
+[![CI](https://github.com/pancsta/go-deep/actions/workflows/ci.yml/badge.svg)](https://github.com/pancsta/go-deep/actions/workflows/ci.yml)
 
 Feed forward/backpropagation neural network implementation. Currently supports:
 
@@ -17,7 +17,7 @@ Networks are modeled as a set of neurons connected through synapses. No GPU comp
 ## Install
 
 ```
-go get github.com/patrikeh/go-deep
+go get github.com/pancsta/go-deep
 ```
 
 ## Usage
@@ -29,8 +29,8 @@ import (
 	"fmt"
 	"math/rand"
 
-	deep "github.com/patrikeh/go-deep"
-	"github.com/patrikeh/go-deep/training"
+	deep "github.com/pancsta/go-deep"
+	"github.com/pancsta/go-deep/training"
 )
 ```
 

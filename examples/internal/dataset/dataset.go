@@ -9,8 +9,8 @@ import (
 	"os"
 	"strconv"
 
-	deep "github.com/patrikeh/go-deep"
-	"github.com/patrikeh/go-deep/training"
+	deep "github.com/pancsta/go-deep"
+	"github.com/pancsta/go-deep/training"
 )
 
 // LoadCSV reads rows of a class label followed by features.
